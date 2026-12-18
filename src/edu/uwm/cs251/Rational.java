@@ -37,7 +37,14 @@ public final class Rational implements Comparable<Rational> {
 	 * @return GCD of the two arguments
 	 */
 	public static long gcd(long a, long b) {
-		return 0; // TODO
+		a = a > 0 ? -a : a;
+		b = b > 0 ? -b : b;
+		while (b != 0) {
+			long remainder = a % b;
+			a = b;
+			b = remainder;
+		}
+		return a == Long.MIN_VALUE ? Long.MIN_VALUE : -a;
 	}
 
 	/**
@@ -56,16 +63,36 @@ public final class Rational implements Comparable<Rational> {
 	// Internal constructor so that intermediate computatiosn can get bigger than
 	// the size of an int.
 	private Rational (long m, long n) {
-		// TODO: Error checks and canonicalization (n cannot be negative and m,n must be in lowest terms)
-		// Leave these last lines in place:
+		if (n == 0) throw new ArithmeticException("zero denominator");
+		if (m == 0) {
+			num = 0;
+			den = 1;
+			return;
+		}
+
+		long divisor = gcd(m, n);
+		if (divisor == Long.MIN_VALUE) {
+			m = 1;
+			n = 1;
+		} else {
+			m /= divisor;
+			n /= divisor;
+		}
+		if (n < 0) {
+			if (m == Long.MIN_VALUE || n == Long.MIN_VALUE) {
+				throw new ArithmeticException("rational is out of range");
+			}
+			m = -m;
+			n = -n;
+		}
 		num = Math.toIntExact(m); // will throw ArithmeticException if out of range
 		den = Math.toIntExact(n);
 	}
 
 	public static final Rational ZERO = new Rational(0,1);
-	public static final Rational ONE = null; // TODO
-	public static final Rational TWO = null; // TODO
-	public static final Rational HALF = null; // TODO;	
+	public static final Rational ONE = new Rational(1);
+	public static final Rational TWO = new Rational(2);
+	public static final Rational HALF = new Rational(1,2);
 
 	@Override
 	public String toString() {
@@ -83,7 +110,11 @@ public final class Rational implements Comparable<Rational> {
 	 * @exception ArithmeticException if the rational number cannot be represented.
 	 */
 	public static Rational fromString(String s) {
-		return null;
+		int slash = s.indexOf('/');
+		if (slash < 0) throw new IllegalArgumentException("missing '/'");
+		int numerator = Integer.parseInt(s.substring(0, slash));
+		int denominator = Integer.parseInt(s.substring(slash + 1));
+		return new Rational(numerator, denominator);
 	}
 
 	/**
@@ -91,13 +122,15 @@ public final class Rational implements Comparable<Rational> {
 	 * @return the closest double approximation
 	 */
 	public double asDouble() {
-		return 0.0; // TODO
+		return (double)num / den;
 	}
 
 	@Override
 	public boolean equals(Object x) {
-		// TODO
-		return false;
+		if (this == x) return true;
+		if (!(x instanceof Rational)) return false;
+		Rational other = (Rational)x;
+		return num == other.num && den == other.den;
 	}
 
 	@Override
@@ -107,7 +140,9 @@ public final class Rational implements Comparable<Rational> {
 
 	@Override
 	public int compareTo(Rational r) {
-		return 0; // TODO
+		long left = (long)num * r.den;
+		long right = (long)r.num * den;
+		return Long.compare(left, right);
 	}
 
 	/**
@@ -118,21 +153,39 @@ public final class Rational implements Comparable<Rational> {
 	 * represented as m/n where both m and n are ints and n is positive.
 	 */
 	public Rational add(Rational r) {
-		return null; // TODO
+		if (r == null) throw new NullPointerException("r");
+		long numerator = (long)num * r.den + (long)r.num * den;
+		long denominator = (long)den * r.den;
+		return new Rational(numerator, denominator);
 	}
 	
-	/** TODO: Write this documentation comment */
+	/**
+	 * Return the additive inverse of this rational.
+	 * @return the negative of this rational
+	 * @exception ArithmeticException if the result cannot be represented
+	 */
 	public Rational neg() {
-		return null; // TODO
+		return new Rational(-(long)num, den);
 	}
 	
-	/** TODO: Write this documentation comment */
+	/**
+	 * Return the product of this rational and the argument.
+	 * @param r rational to multiply, must not be null
+	 * @return the product of this rational and r
+	 * @exception NullPointerException if r is null
+	 * @exception ArithmeticException if the result cannot be represented
+	 */
 	public Rational mul(Rational r) {
-		return null; // TODO
+		if (r == null) throw new NullPointerException("r");
+		return new Rational((long)num * r.num, (long)den * r.den);
 	}
 	
-	/** TODO: Write this documentation comment */
+	/**
+	 * Return the multiplicative inverse of this rational.
+	 * @return the inverse of this rational
+	 * @exception ArithmeticException if this rational is zero or its inverse cannot be represented
+	 */
 	public Rational inv() {
-		return null; // TODO
+		return new Rational(den, num);
 	}
 }
